@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.prreview_index/
+.env
+review.md
+build/
+*.egg-info/
