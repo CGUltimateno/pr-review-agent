@@ -1,24 +1,19 @@
-"""Split source files into chunks that are worth embedding.
-
-Python files are split along function and class boundaries using the ast module,
-so a chunk is a complete unit of code. Everything else falls back to fixed
-windows of lines.
-"""
+"""Split source files into chunks that are worth embedding"""
 from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
 
-WINDOW = 40      # lines per fallback chunk
-OVERLAP = 8      # lines shared between neighbouring fallback chunks
-MAX_CHARS = 4000 # hard cap so one huge function does not blow up the embedder
+WINDOW = 40
+OVERLAP = 8
+MAX_CHARS = 4000
 
 
 @dataclass(frozen=True)
 class Chunk:
     path: str
-    start: int   # 1-based, inclusive
-    end: int     # 1-based, inclusive
+    start: int
+    end: int
     name: str
     text: str
 
@@ -41,14 +36,13 @@ def _chunk_python(path: str, source: str) -> list[Chunk]:
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return []  # caller falls back to windows
+        return []
 
     lines = source.splitlines()
     chunks: list[Chunk] = []
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             start = node.lineno
-            # include decorators
             if node.decorator_list:
                 start = min(d.lineno for d in node.decorator_list)
             end = node.end_lineno or node.lineno
