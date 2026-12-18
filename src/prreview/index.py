@@ -10,8 +10,14 @@ import chromadb
 from .chunker import Chunk, chunk_file
 from .embeddings import Embedder
 
-INDEXED_SUFFIXES = {".py", ".js", ".ts", ".tsx", ".java", ".go", ".md"}
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".prreview_index", "dist", "build"}
+INDEXED_SUFFIXES = {
+    ".py", ".js", ".ts", ".tsx", ".java", ".go", ".md",
+    ".cs", ".c", ".h", ".cpp", ".hpp", ".rs", ".kt", ".rb",
+}
+SKIP_DIRS = {
+    ".git", "node_modules", ".venv", "venv", "__pycache__", ".prreview_index", "dist", "build",
+    "bin", "obj", "Library", "Temp", "Logs",  # .NET and Unity build output
+}
 MAX_FILE_BYTES = 200_000
 COLLECTION = "code"
 
