@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .index import CodeIndex
+from .index import CodeIndex, iter_source_files
 
 MAX_TOOL_OUTPUT = 3000
 
@@ -21,6 +21,21 @@ TOOL_DEFINITIONS = [
                 "k": {"type": "integer", "description": "Number of results (default 5, max 10)."},
             },
             "required": ["query"],
+        },
+    },
+    {
+        "name": "grep_code",
+        "description": (
+            "Exact text search over the repository (case-sensitive substring). "
+            "Use it to check whether a name is really used or defined somewhere "
+            "before you claim it is unused or missing."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "The exact text to look for, e.g. an identifier."},
+            },
+            "required": ["text"],
         },
     },
     {
@@ -63,6 +78,8 @@ class ToolBox:
         try:
             if name == "search_code":
                 return self._search(args["query"], int(args.get("k", 5)))
+            if name == "grep_code":
+                return self._grep(args["text"])
             if name == "read_file":
                 end = args.get("end")
                 return self._read(args["path"], int(args.get("start", 1)), int(end) if end not in (None, "") else None)
@@ -76,6 +93,23 @@ class ToolBox:
             return "No results."
         parts = [f"[{h.path}:{h.start}-{h.end}] {h.name}\n{h.text}" for h in hits]
         return _clip("\n\n---\n\n".join(parts))
+
+    def _grep(self, text: str, limit: int = 25) -> str:
+        if not text:
+            return "Tool error: empty search text."
+        matches: list[str] = []
+        for f in iter_source_files(self.repo):
+            try:
+                lines = f.read_text(encoding="utf-8").splitlines()
+            except UnicodeDecodeError:
+                continue
+            rel = f.relative_to(self.repo).as_posix()
+            for number, line in enumerate(lines, start=1):
+                if text in line:
+                    matches.append(f"{rel}:{number}: {line.strip()[:160]}")
+                    if len(matches) >= limit:
+                        return _clip("\n".join(matches) + f"\n...[stopped after {limit} matches]")
+        return _clip("\n".join(matches)) if matches else f"No matches for '{text}'."
 
     def _read(self, path: str, start: int, end) -> str:
         target = (self.repo / path).resolve()
