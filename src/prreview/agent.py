@@ -11,8 +11,9 @@ MAX_DIFF_CHARS = 12_000  # local models have small context windows
 SYSTEM_PROMPT = """You are a careful senior engineer reviewing a pull request.
 
 You get the diff. Use the tools to look at related code before you judge it:
-search_code finds similar or calling code, read_file shows more context.
-Do not guess about code you have not seen.
+search_code finds similar code, grep_code finds exact text, read_file shows more context.
+Do not guess about code you have not seen. Never claim that something is unused or
+missing unless grep_code confirms it.
 
 Write your answer in Markdown with exactly these sections:
 
@@ -24,16 +25,21 @@ A list of concrete problems or risks. For each: file and line, what is wrong,
 and a suggested fix. If you find nothing real, say so. Do not invent problems.
 
 ## Suggested tests
-Draft pytest tests (or the project's own framework) for the changed behaviour,
-in fenced code blocks. Follow the conventions you saw in existing tests.
+Draft tests only if the diff changes executable code. Use the conventional test
+framework of that language (pytest for Python, NUnit for C#, Jest for JavaScript).
+Only call classes, functions and methods that you have seen in the diff or through
+the tools. Never invent an API. Every test must be able to fail: do not assert a value
+you just set yourself. If the diff only changes data, configuration or generated files,
+write "No tests suggested." in this section.
 """
 
 
 class ReviewAgent:
-    def __init__(self, llm, toolbox: ToolBox, max_steps: int = MAX_STEPS):
+    def __init__(self, llm, toolbox: ToolBox, max_steps: int = MAX_STEPS, on_tool=None):
         self.llm = llm
         self.toolbox = toolbox
         self.max_steps = max_steps
+        self.on_tool = on_tool  # optional callback(name, args, output) to watch the agent work
 
     def review(self, diff_text: str) -> str:
         if not diff_text.strip():
@@ -60,6 +66,8 @@ class ReviewAgent:
                 name = function.get("name", "")
                 args = _parse_arguments(function.get("arguments"))
                 output = self.toolbox.run(name, args) if args is not None else "Tool error: arguments were not valid JSON."
+                if self.on_tool:
+                    self.on_tool(name, args, output)
                 messages.append({"role": "tool", "tool_name": name, "content": output})
 
         # Out of steps: ask for the answer with what it has gathered.
