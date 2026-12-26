@@ -76,7 +76,9 @@ IGNORED_SUFFIXES = (
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".ttf", ".otf", ".woff", ".woff2",
     ".fbx", ".wav", ".mp3", ".ogg", ".pdf", ".zip",
     ".lock", ".min.js", ".min.css", ".map", ".sln",
+    ".md", ".txt", ".gitignore", ".editorconfig",   # docs and housekeeping
 )
+IGNORED_DIRS = (".vscode/", ".idea/", ".github/")
 IGNORED_NAMES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock"}
 MAX_FILE_DIFF_LINES = 600  # a single file with a bigger diff is almost always generated
 
@@ -87,7 +89,7 @@ def split_reviewable(files: list[FileDiff]) -> tuple[list[FileDiff], list[tuple[
     skipped: list[tuple[str, str]] = []
     for f in files:
         name = f.path.rsplit("/", 1)[-1]
-        if name in IGNORED_NAMES or f.path.lower().endswith(IGNORED_SUFFIXES):
+        if name in IGNORED_NAMES or f.path.lower().endswith(IGNORED_SUFFIXES) or f.path.startswith(IGNORED_DIRS):
             skipped.append((f.path, "generated or non-code file"))
         elif f.text.count("\n") > MAX_FILE_DIFF_LINES:
             skipped.append((f.path, f"diff longer than {MAX_FILE_DIFF_LINES} lines"))

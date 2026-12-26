@@ -21,8 +21,10 @@ Write your answer in Markdown with exactly these sections:
 Two or three sentences: what the change does.
 
 ## Findings
-A list of concrete problems or risks. For each: file and line, what is wrong,
-and a suggested fix. If you find nothing real, say so. Do not invent problems.
+A list of concrete problems or risks. For each: file and line, the exact changed
+line it is about (quoted), what is wrong, and a suggested fix. Do not write findings
+like "the change is not clear". If you find no concrete problem, write
+"No issues found." and nothing else in this section.
 
 ## Suggested tests
 Draft tests only if the diff changes executable code. Use the conventional test
